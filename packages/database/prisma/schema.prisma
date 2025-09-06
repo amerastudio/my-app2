@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-js"
+    output   = "./generated/client"
+}
+
+generator go {
+    provider = "go run github.com/steebchen/prisma-client-go"
+    output   = "../../backend/internal/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model User {
+    id        String   @id @default(cuid()) @db.Uuid
+    email     String   @unique
+    username  String   @unique
+    password  String
+    firstName String   @map("first_name")
+    lastName  String   @map("last_name")
+    avatar    String?
+    isActive  Boolean  @default(true) @map("is_active")
+    posts     Post[]
+    createdAt DateTime @default(now()) @map("created_at")
+    updatedAt DateTime @updatedAt @map("updated_at")
+
+    @@map("users")
+}
+
+model Post {
+    id        String    @id @default(cuid()) @db.Uuid
+    title     String
+    content   String    @db.Text
+    published Boolean   @default(false)
+    userId    String    @map("user_id") @db.Uuid
+    user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    tags      PostTag[]
+    createdAt DateTime  @default(now()) @map("created_at")
+    updatedAt DateTime  @updatedAt @map("updated_at")
+
+    @@map("posts")
+}
+
+model Tag {
+    id        String    @id @default(cuid()) @db.Uuid
+    name      String    @unique
+    posts     PostTag[]
+    createdAt DateTime  @default(now()) @map("created_at")
+    updatedAt DateTime  @updatedAt @map("updated_at")
+
+    @@map("tags")
+}
+
+model PostTag {
+    postId String @map("post_id") @db.Uuid
+    tagId  String @map("tag_id") @db.Uuid
+    post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+    tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+    @@id([postId, tagId])
+    @@map("post_tags")
+}
